@@ -22,6 +22,14 @@ See [Architecture → Icon swaps](./Architecture#icon-swaps-server-canonical) fo
 
 `release-odd.yml` retries the upload once after a 3-second sleep. If both attempts fail, re-run the failed job from the Actions UI — the retry is almost always green.
 
+## Playground service worker caches plugin ZIPs by URL
+
+Playground installs plugins from `https://github.com/.../releases/latest/download/odd.zip` via its service worker. The SW caches the response body keyed on the request URL string — and since `/releases/latest/download/odd.zip` never changes, **the SW keeps serving the ZIP bytes it fetched on the user's first visit, even after we cut a new release.** We hit this after v0.13.0 → v0.13.3: users in fresh incognito Playground sessions were still seeing `Version: 0.13.0` because their SW had cached those bytes months earlier.
+
+**Fix:** the `?v=<x.y.z>` cache-buster on the ODD ZIP URL in `blueprint.json`. GitHub's redirect ignores query strings (confirmed: `odd.zip?v=0.13.3` still 302s to `/releases/download/v0.13.3/odd.zip`), so the "latest" plumbing keeps working, but the SW sees a new URL string on each release and misses cache.
+
+**Automated:** `odd/bin/bump-version <x.y.z>` updates `blueprint.json`'s `?v=` alongside the two odd.php version strings. `odd/bin/check-version` fails if any of the three drift, and the pre-commit hook runs it when any of those files are staged.
+
 ## Playground + CORS
 
 Blueprints resolve URLs from Playground's origin, so every external asset must serve with `access-control-allow-origin: *`. In practice:

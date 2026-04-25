@@ -2,16 +2,25 @@
 
 ## Versioning
 
-Version lives in two places inside `odd/odd.php` — they must agree:
+Version lives in **three** places that must agree:
 
-- the `Version:` header comment (`* Version: 0.X.Y`)
-- the `ODD_VERSION` constant (`define( 'ODD_VERSION', '0.X.Y' );`)
+- the `Version:` header in `odd/odd.php` (`* Version: 0.X.Y`)
+- the `ODD_VERSION` constant in `odd/odd.php` (`define( 'ODD_VERSION', '0.X.Y' );`)
+- the `?v=<x.y.z>` cache-buster on the ODD ZIP URL in `blueprint.json`
+
+The third one is the one that's easy to forget and exists for a real reason. See [the Playground cache-buster gotcha](./Gotchas#playground-service-worker-caches-plugin-zips-by-url) — without it, Playground's service worker will serve a months-old cached ZIP to anyone who ever visited the demo before, even after you cut a new release.
 
 All other script / style / REST calls compute their cache-busting version from `ODD_VERSION` at runtime, so you never need to bump anything else.
 
 ## Cutting a release
 
-1. **Bump both version strings** in `odd/odd.php`. The pre-commit hook will reject the commit if they drift.
+1. **Bump all three version strings with one command**:
+
+   ```bash
+   odd/bin/bump-version 0.X.Y
+   ```
+
+   This updates `odd/odd.php` (both header + constant) and `blueprint.json` in sync. Use `--dry-run` first if you want to preview. The pre-commit hook will reject your commit if any of the three drift.
 
 2. **Confirm they match**:
 
