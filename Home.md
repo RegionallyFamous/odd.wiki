@@ -1,8 +1,10 @@
 # ODD Developer Wiki
 
-Technical documentation for contributors to [ODD — Outlandish Desktop Decorator](https://github.com/RegionallyFamous/odd).
+**ODD is a decorator plugin for [WP Desktop Mode](https://github.com/WordPress/desktop-mode).** It paints the WordPress admin with generative [PixiJS](https://pixijs.com/) wallpapers and re-skins the dock and desktop shortcuts with themed SVG icon packs — all switched from a single native desktop window.
 
-End users should start with the [README](https://github.com/RegionallyFamous/odd#readme) or [try the Playground demo](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/RegionallyFamous/odd/main/blueprint.json).
+Everything ODD does happens through documented extension points: `wp.desktop.registerWallpaper()`, `wp_register_desktop_window()`, and the `wp_desktop_dock_item` + `wp_desktop_icons` filters. No host-side patches, no reaching into WP Desktop internals.
+
+This wiki is the contributor-facing docs. End users should start with the [README](https://github.com/RegionallyFamous/odd#readme) or [try the Playground demo](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/RegionallyFamous/odd/main/blueprint.json).
 
 ## Pages
 
@@ -15,10 +17,9 @@ End users should start with the [README](https://github.com/RegionallyFamous/odd
 
 ## Host plugin contract
 
-ODD layers on top of **[WP Desktop Mode](https://github.com/WordPress/desktop-mode)** v0.5.0+. Everything ODD does happens through documented extension points:
+ODD requires **[WP Desktop Mode](https://github.com/WordPress/desktop-mode) v0.5.0+**. The specific extension points ODD uses:
 
-- Registers a wallpaper (`wp.desktop.registerWallpaper`) and a native window (`wp_register_desktop_window`).
-- Filters dock tiles (`wp_desktop_dock_item`) and desktop shortcuts (`wp_desktop_icons`) at priority 20.
-- Subscribes to the wallpaper visibility hook (`wp-desktop.wallpaper.visibility`).
-
-The plugin ships no host-side patches and never reaches into WP Desktop internals.
+- `wp.desktop.registerWallpaper( 'odd', ... )` — registers the motion layer.
+- `wp_register_desktop_window( 'odd', ... )` — registers the Control Panel as a native desktop window.
+- `wp_desktop_dock_item` and `wp_desktop_icons` filters — priority 20; re-skin the dock + desktop shortcuts server-side per the active icon set.
+- `wp-desktop.wallpaper.visibility` — hook subscribed by the Pixi runner to pause motion when the wallpaper isn't visible.
