@@ -1,4 +1,6 @@
-## ODD Developer Wiki
+## ODD — under the hood
+
+*How the plugin's built: the Pixi engine, the icon pipeline, and the sharp edges between them.*
 
 - [Home](./Home)
 - [Architecture](./Architecture)
