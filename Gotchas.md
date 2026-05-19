@@ -24,7 +24,11 @@ See [Architecture → Icon swaps](./Architecture#icon-swaps-server-canonical) fo
 
 ## Playground service worker caches plugin ZIPs by URL
 
-Playground installs plugins from `https://github.com/.../releases/latest/download/odd.zip` via its service worker. The SW caches the response body keyed on the request URL string — and since `/releases/latest/download/odd.zip` never changes, **the SW keeps serving the ZIP bytes it fetched on the user's first visit, even after we cut a new release.** We hit this after v0.13.0 → v0.13.3: users in fresh incognito Playground sessions were still seeing `Version: 0.13.0` because their SW had cached those bytes months earlier.
+Playground caches plugin downloads by request URL. ODD's stable Playground
+therefore installs exact WordPress.org package zips and appends an `oddbp`
+cache key to the hosted blueprint URL. Avoid moving `/releases/latest/`
+download URLs in front of the stable demo; they are convenient for humans but
+fragile for repeat Playground visits.
 
 **Fix:** the `?v=<x.y.z>` cache-buster on the ODD ZIP URL in `blueprint.json`. GitHub's redirect ignores query strings (confirmed: `odd.zip?v=0.13.3` still 302s to `/releases/download/v0.13.3/odd.zip`), so the "latest" plumbing keeps working, but the SW sees a new URL string on each release and misses cache.
 

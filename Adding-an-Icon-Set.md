@@ -1,122 +1,263 @@
-# Adding an Icon Set
+# Building an ODD Icon Set
 
-An icon set is a folder under `odd/assets/icons/<slug>/` with a `manifest.json` + 13 SVGs. The registry scans the folder at boot, so no PHP or JS edit is required.
+> One of four ODD author guides. Siblings: [Building an App](Building-an-App), [Building a Scene](Adding-a-Scene), [Building a Widget](Building-a-Widget).
 
-## 1. Create the folder
+An icon set is a native Desktop Mode raster image URL feed: a themed
+set of PNG/WebP files for desktop shortcuts, the Recycle Bin,
+and file shortcut previews. Drop a `.wp` on the ODD Shop
+and ODD validates the manifest, verifies each image, copies the set into
+`wp-content/uploads/odd/icon-sets/`, and makes it selectable from the Icon
+Sets department - no WordPress plugin, no custom PHP.
+
+ODD does not replace Desktop Mode's rail, dock, or renderer implementations.
+It saves the user's selected set and gives Desktop Mode themed image URLs for
+desktop shortcuts, file shortcut previews, the ODD Shop native-window launcher,
+and the Recycle Bin taskbar/native-window launcher. The rail, dock, and
+unrelated Desktop Mode system actions stay on host-default icons.
+
+Icon sets ship **no JavaScript**, so they install without a consent
+prompt.
+
+---
+
+## Anatomy
 
 ```
-odd/assets/icons/my-set/
+my-icons.wp
+├── manifest.json
+├── preview.webp           ← optional - 480x270 hero shown on the Shop card
+└── icons/
+    ├── odd.webp
+    ├── my-wordpress.webp
+    ├── content-graph.webp
+    ├── recycle-bin.webp
+    └── fallback.webp
 ```
 
-## 2. Write the manifest
+Paths inside `icons/` can be anything — the manifest maps the
+required semantic keys to paths of your choosing. ODD requires the visible
+Desktop Mode desktop shortcut keys: ODD, My WordPress, Content Graph, Recycle
+Bin, plus a generic fallback. Compact rail/system action icons are not part of
+ODD icon sets.
 
-`odd/assets/icons/my-set/manifest.json`:
+Icon files must be PNG or WebP images. Use PNG when you need crisp
+transparency; use WebP when the art is painted, textured, or otherwise
+benefits from better compression.
+
+## Manifest
 
 ```json
 {
-  "slug": "my-set",
-  "label": "My Set",
-  "franchise": "Original",
-  "accent": "#4ea1ff",
-  "description": "One-line pitch for the panel card.",
-  "preview": "dashboard.svg",
-  "icons": {
-    "dashboard":  "dashboard.svg",
-    "posts":      "posts.svg",
-    "pages":      "pages.svg",
-    "media":      "media.svg",
-    "comments":   "comments.svg",
-    "appearance": "appearance.svg",
-    "plugins":    "plugins.svg",
-    "users":      "users.svg",
-    "tools":      "tools.svg",
-    "settings":   "settings.svg",
-    "profile":    "profile.svg",
-    "links":      "links.svg",
-    "fallback":   "fallback.svg"
-  }
+    "type":        "icon-set",
+    "slug":        "my-icons",
+    "name":        "My Icons",
+    "label":       "My Icons",
+    "version":     "1.0.0",
+    "category":   "My Icons",
+    "accent":      "#ff7a3c",
+    "description": "Warm hand-drawn icons with a coffee-stained palette.",
+    "preview":     "preview.webp",
+    "icons": {
+        "odd":           "icons/odd.webp",
+        "my-wordpress":  "icons/my-wordpress.webp",
+        "content-graph": "icons/content-graph.webp",
+        "recycle-bin": "icons/recycle-bin.webp",
+        "fallback":   "icons/fallback.webp"
+    }
 }
 ```
 
-- `slug` must match the folder name exactly.
-- `accent` must match `^#[0-9A-Fa-f]{3,8}$`.
-- All 13 icon keys are canonical; see the filter in `odd/includes/icons/dock-filter.php` for the admin-menu-slug → key mapping. Skipping a key just means that admin page gets the `fallback` icon.
+| Field         | Required | Purpose                                                                    |
+|---------------|----------|----------------------------------------------------------------------------|
+| `type`        | yes      | Must be `"icon-set"`.                                                      |
+| `slug`        | yes      | `^[a-z0-9-]+$`, globally unique across all bundle types.                   |
+| `name`        | yes      | Display name in the Shop quilt + hero.                                     |
+| `label`       | no       | Falls back to `name`.                                                      |
+| `version`     | yes      | Semver-ish string.                                                         |
+| `category`   | no       | Optional grouping label for Shop shelves and catalog tooling. |
+| `accent`      | yes      | `#hex` used for Shop accents and catalog previews.|
+| `description` | no       | Longer copy shown on the detail sheet.                                     |
+| `preview`     | no       | Relative path to a PNG/WebP hero (falls back to the first declared icon).|
+| `icons`       | yes      | Map of all required visible desktop shortcut keys to relative PNG/WebP paths. |
 
-## 3. Author the SVGs
+### Why these keys?
 
-Every icon is a single SVG file, flat in the set's folder. Recommended contract:
+The native Desktop Mode icon filters map Desktop Mode's visible desktop
+shortcut ids, window ids, and titles to stable logical keys via
+`oddout_icons_slug_to_key()`:
 
-- **`viewBox="0 0 24 24"`** — one coordinate system for all icons in the set.
-- **1.5-unit baseline stroke** for line-based sets; pure fills for stencil sets.
-- **No detail finer than 2 units** — anything smaller disappears at 20 px on the dock.
-- **One `<title>` element** — used by screen readers. Plain text, no control bytes (see [Gotchas](./Gotchas)).
-- **`role="img"`** + **`aria-label`** on the root `<svg>` for accessibility.
+| Key           | Required | Maps to                                   |
+|---------------|----------|-------------------------------------------|
+| `odd` | yes | ODD Shop launcher (`odd`), usually animated and recolored per set |
+| `my-wordpress` | yes     | My WordPress (`desktop-mode-my-wordpress`) |
+| `content-graph` | yes   | Content Graph (`desktop-mode-content-graph`) |
+| `recycle-bin` | yes      | WP Desktop Mode Recycle Bin (`desktop-mode-recycle-bin`) |
+| `fallback`    | yes      | Anything unmapped                         |
 
-### The three sizes an icon has to survive
+If the active set can't provide one of the logical keys, ODD reaches
+for the set's own `fallback`, then for whatever WP Desktop Mode served
+before icon swapping kicked in. There is no plugin-bundled "Default"
+set any more; ODD 1.0 installs visual content from the catalog.
 
-Every icon is rendered in three contexts. A design only ships if it reads at all three:
+## Image rules
 
-| Size | Context | Constraints |
-|---|---|---|
-| ~20–24 px | Dock tile | Strokes under 1.5u smear; interior detail under 2u disappears. Squint-test before shipping. |
-| ~48 px | Desktop shortcut | Room for one distinguishing detail. Still monochrome — WP Desktop tints the container. |
-| ~96–128 px | Panel preview | The hero view, on the accent-tinted card. Line-weight hierarchy becomes visible here. |
+Every icon image is validated at install time. An image is rejected if
+any of the following fail:
 
-Design rule that falls out: stick to a 24-unit viewBox, 1.5u baseline stroke, no detail finer than 2u, one optional secondary element at 1u opacity 0.6.
+- Extension is `.png` or `.webp`.
+- File bytes parse as the same image type declared by the extension.
+- Image is square.
+- Dimensions are between 64x64 and 2048x2048 px.
+- File size is 768 KB or smaller.
+- Animated WebP is allowed for desktop icon keys; keep motion subtle, looping,
+  and readable from the first frame. First-party defaults animate every icon so
+  the set feels like one matching ODD logo family.
+- The visible alpha footprint fills at least 80% of one canvas axis, measured
+  after ignoring near-transparent pixels, so icons cannot ship tiny inside a
+  large transparent square.
+- Path stays inside the archive and does not contain path traversal.
 
-## 4. Respect the `accent` — use `currentColor`
+ODD stores the image paths and turns them into normal upload URLs. Desktop
+Mode consumes those URLs directly; there is no CSS icon backplate, live DOM
+rewrite, or ODD-owned renderer in between.
 
-To make the manifest's `accent` actually drive the rendered paint, author your SVGs with `currentColor`:
+### Size + density
 
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Dashboard">
-  <title>Dashboard - My Set</title>
-  <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="3" width="18" height="18" rx="1"/>
-  </g>
-</svg>
-```
+- Author source art at 512x512 or 1024x1024, then export the smallest
+  PNG/WebP that still looks sharp at Desktop Mode sizes.
+- Preserve transparency around standalone glyphs. The current ODD default uses
+  unboxed arcade-sticker objects with thick rims, strong silhouettes, and a
+  small baked animated WebP finish.
+- Keep silhouette weight, lighting, and perspective consistent across the
+  set. Desktop Mode lays every icon into the same native surfaces, so
+  mismatched density is easy to spot.
+- Normalize transparent padding before export. As a quick local check, the
+  visible glyph should span roughly 80-90% of the square canvas on its longest
+  axis without clipping shadows or glow.
+- Avoid baking in UI chrome from the host desktop. The icon file should be
+  the desktop shortcut icon, not a replacement dock/taskbar/rail tile.
 
-The registry in `odd/includes/icons/registry.php` detects `currentColor` in the file, substitutes it with the manifest's `accent` hex, and serves the icon as a `data:image/svg+xml;utf8,...` URI. One hex edit retints the whole set.
+First-party catalog sets are source-owned raster icon packs. Each pack should
+ship its own finished icon files; pack identity belongs in the raster art
+itself, not in an extra runtime effect layer:
 
-Use `opacity="0.4"` (or similar) for secondary detail rather than a second hardcoded color — it stays tint-friendly.
+- `odd-default-icons` stores the custom ODD baseline for the visible
+  Desktop Mode desktop shortcuts.
+- Every other first-party set may have distinct raster art for those same
+  desktop shortcut keys.
+- `_tools/compose-icon-set.py --all` refreshes the default set and validates
+  that non-default source rasters exist without overwriting them.
 
-Sets that hardcode hex values in their SVGs (e.g. the legacy `code-rain`) still work — the registry returns plain URLs for them. Mixed-style sets work too.
+`odd-default-icons` is special: its source is an approved Imagegen contact sheet
+stored as `source-contact-sheet.png`, and `_tools/compose-icon-set.py` slices,
+normalizes, and animates the final WebP exports. Do not scale up an already
+rendered default WebP to fix size; if that WebP was cropped or padded
+incorrectly, fix the source sheet or compositor and regenerate.
 
-### Why data URIs and not CSS variables
+This keeps ODD, My WordPress, Content Graph, Recycle Bin, and the fallback
+glyph recognizable while still letting each pack have its own material,
+silhouette language, and color system. The public `.wp` bundle contains plain
+PNG/WebP files only.
 
-WP Desktop renders icons via `<img src="">`. Browsers sandbox `<img>`-loaded SVGs — CSS variables on the surrounding page can't reach inside. Baking the accent into the SVG payload is the only reliable way.
+Third-party sets do not have to use ODD's compositor, but they should follow
+the same principle: preserve clear Desktop Mode / WordPress metaphors and vary
+material, color, and atmosphere around them.
 
-## 5. Validate
+## Shop Card Art
+
+The icon files stay unboxed and untouched at runtime. Shop cards should preview
+the actual raster language directly, usually as a five-icon grid of ODD,
+My WordPress, Content Graph, Recycle Bin, and fallback icons on the shared dark
+ODD card surface.
+- Use `accent`, `secondary`, and `spark` to echo the set's material, not to
+  repaint the icons.
+- Regenerate first-party source cards with:
+
+    ```bash
+    python3 _tools/gen-shop-card-art.py icon-sets
+    ```
+
+## preview.webp (optional)
+
+If present, the Shop card uses it for the hero thumbnail — otherwise
+the first declared icon stands in. A preview image usually works best as:
+
+- PNG or WebP, 480x270 (16:9).
+- A composition of 6–9 icons from the set, not the whole alphabet.
+- On a soft accent-colored background that matches `manifest.accent`.
+
+## Ship it
+
+1. Zip the folder:
+
+    ```bash
+    cd my-icons/
+    zip -r ../my-icons.wp manifest.json preview.webp icons/
+    ```
+
+2. Open the ODD Shop → **Upload** (or drop the `.wp` anywhere on the
+   Shop). Or submit it to the first-party catalog by opening a PR
+   that drops your source folder into
+   `_tools/catalog-sources/icon-sets/<slug>/` — the next Pages deploy
+   publishes it to `https://odd.regionallyfamous.com/catalog/v1/`
+   where every ODD install can install it from Discover.
+3. The Shop jumps to Icon Sets and flashes your new set's tile.
+   Click **Apply** on the tile to activate it.
+   ODD saves the preference and lets Desktop Mode rebuild every native
+   icon surface from its own server-side payload.
+
+## First-party rebuild workflow
+
+Use Image Gen for style exploration and complete source-owned raster packs.
+The default set is generated from ODD's desktop shortcut masks; every
+other first-party set should ship its own final PNG/WebP files rather than
+borrowing default glyph exports or runtime effects.
 
 ```bash
-odd/bin/validate-icon-sets
+python3 _tools/compose-icon-set.py --all
+python3 _tools/gen-shop-card-art.py icon-sets
+python3 _tools/build-catalog.py
+ODD_VALIDATE_REBUILD=1 odd/bin/validate-catalog
 ```
 
-Checks:
+To validate one source-owned set while designing:
 
-- `manifest.json` parses and has `slug / label / franchise / accent / icons`.
-- `manifest.slug` matches the directory name.
-- `accent` is a `#hex` color.
-- Every icon referenced in `manifest.icons` exists on disk.
-- Every `.svg` parses as well-formed XML, with a `viewBox` or `width+height`.
-- No control bytes `< 0x20` (outside `\t\n\r`) in any SVG body — catches the [v0.1.0 em-dash bug](./Gotchas).
-- No orphan `.svg` files on disk that aren't referenced by the manifest (warning).
+```bash
+python3 _tools/compose-icon-set.py --set <slug>
+python3 _tools/gen-shop-card-art.py icon-sets
+```
 
-CI runs this on every PR.
+If a default glyph itself needs to change, update
+`odd-default-icons/source-contact-sheet.png`, refresh
+`_tools/icon-glyphs/manifest.json` with `--extract-base`, and rebuild the
+default set. Non-default packs should keep their own source contact sheets and
+final raster exports.
 
-## Existing sets as reference
+## Debugging
 
-| Set | Accent | Style |
-|---|---|---|
-| `blueprint` | `#4ea1ff` | Draftsman line art, 1.5u strokes + dimension ticks |
-| `monoline` | `#6c5ce7` | Single unbroken stroke per icon, 2u round caps |
-| `brutalist-stencil` | `#ff7a00` | Filled monolithic glyphs, no outlines — best 20px survivor |
-| `arctic` | `#a3d9ff` | Frost-blue line icons + small magenta accent dot |
-| `filament` | `#9be6ff` | Hair-thin single-stroke line icons |
-| `fold` | `#d6b48a` | Flat folded-paper icons (hardcoded palette, non-tintable) |
-| `code-rain` | `#00ff41` | Matrix wireframe (legacy hardcoded palette) |
+- The icon registry is cached in a transient; installing or
+  uninstalling a set busts the cache automatically. If the Shop shelf
+  doesn't show your new set, re-open the panel — stale page-load data
+  can hang around for one cycle.
+- Inspect the stored manifest:
 
-## Generator script
+    ```bash
+    wp option get oddout_icon_set_my-icons
+    ```
 
-The reboot's three icon sets (`arctic`, `filament`, `fold`) are generated from a single source of truth: `_tools/gen-icon-sets.py`. Adding a fourth generative set is a small edit to that script — define the palette and line-weight tokens, run the script, commit the output.
+- List installed files on disk:
+
+    ```bash
+    find "$(wp eval '$u = wp_upload_dir( null, false ); echo $u[\"basedir\"];')/odd/icon-sets/my-icons/" -type f
+    ```
+
+- If an icon falls back to Desktop Mode's original art, double-check
+  that the path in `manifest.icons` matches the actual file name
+  (case-sensitive on Linux), that the file is PNG/WebP, and that the
+  logical key matches the surface you expected.
+
+## See also
+
+- [`.wp` Manifest Reference](WP-Manifest) — full icon-set manifest schema.
+- [Building on ODD](building-on-odd.md) — icon registry internals, slug-to-key mapping.
+- Sibling author guides: [Building an App](Building-an-App), [Building a Scene](Adding-a-Scene), [Building a Widget](Building-a-Widget).
