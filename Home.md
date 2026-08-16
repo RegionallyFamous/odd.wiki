@@ -1,6 +1,6 @@
-# ODD Developer Wiki
+# ODD — Apps for OpenStation
 
-**ODD — Outlandish Desktop Decorator** is now a focused app store for [OpenStation](https://github.com/WordPress/openstation). It uses OpenStation's native windows, launchers, settings, and `wp.os` APIs rather than replacing the host shell.
+**ODD is an app shop for [OpenStation](https://github.com/WordPress/openstation).** OpenStation turns WordPress into a desktop; ODD fills that desktop with apps worth opening. It uses OpenStation's native windows, launchers, settings, and `wp.os` APIs rather than replacing the host shell.
 
 The production catalog currently contains one app: **ODD Notes 1.3.0**.
 
@@ -23,7 +23,7 @@ The dev launcher installs OpenStation 1.1.0 and the latest ODD `main` commit. Us
 
 ## Current baseline
 
-- ODD plugin: **1.1.5** on `main` and WordPress.org
+- ODD plugin: **1.1.6** on `main` and WordPress.org
 - ODD Notes catalog app: **1.3.0**
 - WordPress: **6.8+**
 - PHP: **8.1+**
