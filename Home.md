@@ -1,38 +1,39 @@
 # ODD Developer Wiki
 
-**ODD — Outlandish Desktop Decorator** is the catalog, Shop, and decoration layer for [WP Desktop Mode](https://github.com/WordPress/desktop-mode). It adds living wallpapers, raster icon sets, cursor effects, desktop widgets, and tiny apps while relying on Desktop Mode's native windows, dock, taskbar, files, widget layer, and settings contracts.
+**ODD — Outlandish Desktop Decorator** is now a focused app store for [OpenStation](https://github.com/WordPress/openstation). It uses OpenStation's native windows, launchers, settings, and `wp.os` APIs rather than replacing the host shell.
 
-The canonical source lives in the main repo docs. This wiki mirrors the release-facing docs so contributor notes, WordPress.org packaging, and public support links stay in one place.
+The production catalog currently contains one app: **ODD Notes 1.3.0**.
 
-## Start Here
+## Try it
 
-- **[Architecture](./Architecture)** — plugin map, native Desktop Mode contract, REST surface, catalog model, and security boundaries.
-- **[Building on ODD](./Building-on-ODD)** — extension points, SDK, event bus, lifecycle, and registry contracts for companion plugins.
-- **[Store State Machine](./Store-State-Machine)** — Shop card states, recovery paths, and trust labels.
-- **[Desktop Mode Boundaries](./Desktop-Mode-Boundaries)** and **[Desktop Mode Hook Coverage](./Desktop-Mode-Hook-Coverage)** — what ODD owns, what the host owns, and which host hooks ODD uses.
+- [Current `main` in WordPress Playground](https://odd.regionallyfamous.com/go/dev/)
+- [Stable WordPress.org demo](https://odd.regionallyfamous.com/go/)
+- [Production catalog registry](https://odd.regionallyfamous.com/catalog/v1/registry.json)
 
-## Authoring
+The dev launcher installs OpenStation 1.1.0 and the latest ODD `main` commit. Use it for changes that have reached GitHub but have not received a WordPress.org plugin release.
 
-- **[Building an App](./Building-an-App)**
-- **[Building a Scene](./Adding-a-Scene)**
-- **[Building an Icon Set](./Adding-an-Icon-Set)**
-- **[Building a Cursor Set](./Building-a-Cursor-Set)**
-- **[Building a Widget](./Building-a-Widget)**
-- **[WP Manifest Reference](./WP-Manifest)**
-- **[Shareable Workspaces](./Shareable-Workspaces)**
+## Start here
 
-## Release And Safety
+- **[Architecture](./Architecture)** — the apps-only runtime, catalog, native windows, and REST boundaries.
+- **[ODD Notes](./ODD-Notes)** — storage, local recovery, concurrency, and source layout.
+- **[Developing](./Developing)** — build, validation, and browser-test workflow.
+- **[Release Policy](./Release-Policy)** — preview catalog, production catalog, and plugin release lanes.
+- **[Releasing](./Releasing)** — operational checklist and Playground verification.
+- **[Gotchas](./Gotchas)** — Playground transport, catalog caching, app versions, and draft rules.
 
-- **[Release Policy](./Release-Policy)** — versioning rules, catalog-only updates, API cadence, and release semantics.
-- **[Releasing](./Releasing)** — local validation, GitHub release, WP.org/SVN, Playground smoke, and wiki sync.
-- **[Serve Paths Security](./Serve-Paths-Security)** — authenticated app serving, static asset paths, REST capability model, and raw-byte exceptions.
-- **[API Versioning](./API-Versioning)** — public JS/API compatibility rules.
-- **[Gotchas](./Gotchas)** — old lessons that should not be relearned the hard way.
+## Current baseline
 
-## Current Baseline
-
-- ODD plugin release: **1.1.3**
+- ODD plugin: **1.1.4** on `main`
+- ODD Notes catalog app: **1.3.0**
 - WordPress: **6.8+**
 - PHP: **8.1+**
-- WP Desktop Mode runtime floor: **0.8.5+**
-- Public Playground host pin: **WP Desktop Mode 0.8.6**
+- OpenStation: **1.1.0+** (WordPress.org slug: `desktop-mode`)
+
+## Current product scope
+
+ODD owns two visible surfaces:
+
+1. **ODD Shop**, a native OpenStation window with a single Apps section.
+2. **ODD Notes**, an app installed from the verified remote catalog.
+
+Wallpaper, icon-set, cursor, widget, shuffle, and custom-placement systems are no longer loaded or published. Historical pages remain in the wiki for repository archaeology, but they are not part of the active product contract.

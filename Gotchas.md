@@ -1,82 +1,45 @@
 # Gotchas
 
-Prior incidents and sharp edges, documented so we don't re-learn them.
+## Do not hand-edit the generated Notes runtime
 
-## SVG control bytes in `<title>`
+Edit `_tools/catalog-sources/apps/odd-notes/src/` and run `npm run build:notes`. CI rebuilds the asset and rejects drift.
 
-`b-roll-icons` v0.1.0 shipped a `\x14` inside an em-dash embedded in a `<title>` element. Browsers refused to parse the SVG, the dock filter silently fell back to the default icon, and users saw a broken set for a release cycle.
+## App updates are version-driven
 
-The icon-set validator explicitly scans every SVG body for bytes `< 0x20` outside `\t\n\r` and fails the build. **Never paste SVG text from a word processor, terminal capture, or AI chat without running it through the validator.**
+Changing JavaScript, CSS, or bundle bytes updates SHA256 but does not make the Shop show **Update**. Bump both the source metadata version and bundle manifest version before rebuilding.
 
-## Client-side icon live-swap is a rabbit hole
+## Playground and `PATCH`
 
-Early versions of `b-roll-icons` tried to re-skin the dock from JavaScript after a POST, reading `data-menu-slug` off dock DOM nodes. That attribute is the **sanitized CSS ID** (e.g. `menu-posts`), not the raw admin menu slug (`edit.php`) — the keys ship side never lined up with what the filter side expected.
+The Playground request bridge has dropped JSON bodies from `PATCH` in tested configurations while preserving editable WordPress `POST` requests. ODD Notes updates therefore use `POST /odd-notes/v1/notes/{id}`. Do not change this back without a Playground regression test.
 
-The v0.1.4 fix was going server-canonical: `wp_desktop_dock_item` + `wp_desktop_icons` filters in PHP at priority 20, plus a 180 ms fade + `window.location.reload()` after the POST. **Don't regress back to JS DOM surgery.**
+## `updatedAtMs` is not a client clock
 
-See [Architecture → Icon swaps](./Architecture#icon-swaps-server-canonical) for the canonical mapping.
+`version` and `updatedAtMs` come from WordPress and form the concurrency token. Typing may update the display timestamp, but it must preserve both tokens until WordPress returns a successful save.
 
-## GitHub release asset upload 409
+## Playground origins are shared
 
-`gh release create ... some.zip` occasionally returns `409 Error creating policy` immediately after the release is created. The cause appears to be a GitHub-side race between release creation and asset upload permissions propagating.
+Temporary sites can share `playground.wordpress.net` and user ID `1`. A localStorage key containing only the user ID can leak a draft into another Playground. Use the server-generated ODD Notes installation UUID; if an old runtime cannot supply one on Playground, disabling recovery is safer than sharing unscoped data.
 
-`release-odd.yml` retries the upload once after a 3-second sleep. If both attempts fail, re-run the failed job from the Actions UI — the retry is almost always green.
+## Identical stale requests are retries, not conflicts
 
-## Playground service worker caches plugin ZIPs by URL
+A browser can save successfully and lose the response. The retry then carries stale tokens even though WordPress already has the requested content. The service returns the current note with HTTP 200 in that case. Only different content produces `409`.
 
-Playground caches plugin downloads by request URL. ODD's stable Playground
-therefore installs exact WordPress.org package zips and appends an `oddbp`
-cache key to the hosted blueprint URL. Avoid moving `/releases/latest/`
-download URLs in front of the stable demo; they are convenient for humans but
-fragile for repeat Playground visits.
+## Catalog cache and integrity errors
 
-**Fix:** the `?v=<x.y.z>` cache-buster on the ODD ZIP URL in `blueprint.json`. GitHub's redirect ignores query strings (confirmed: `odd.zip?v=0.13.3` still 302s to `/releases/download/v0.13.3/odd.zip`), so the "latest" plumbing keeps working, but the SW sees a new URL string on each release and misses cache.
+If registry size/hash metadata and bundle bytes disagree, do not weaken verification. Confirm the Pages deploy completed, compare the hosted registry and bundle, refresh the catalog once, and retest with a cache-busted launcher.
 
-**Automated:** `odd/bin/bump-version <x.y.z>` updates `blueprint.json`'s `?v=` alongside the two odd.php version strings. `odd/bin/check-version` fails if any of the three drift, and the pre-commit hook runs it when any of those files are staged.
+## Use the right Playground
 
-## Playground + CORS
+- `/go/dev/` tests `main` plus OpenStation 1.1.0.
+- `/go/preview/` tests the preview catalog.
+- `/go/` tests the pinned WordPress.org release.
 
-Blueprints resolve URLs from Playground's origin, so every external asset must serve with `access-control-allow-origin: *`. In practice:
+The stable demo cannot prove an unreleased plugin runtime fix.
 
-- `raw.githubusercontent.com` — ✅ `*`
-- `github.com/*/releases/download/...` — ✅ `*`
-- Most other hosts — ❌
+## Native windows register for authenticated users
 
-Check before pointing a blueprint at a new URL:
+OpenStation window registration is user/capability-aware. WP-CLI smoke checks for `odd-app-odd-notes` must run with `--user=1` (or another real user), not the anonymous CLI context.
 
-```bash
-curl -H "Origin: https://playground.wordpress.net" -I <url>
-```
+## Cached WordPress files do not imply an installed database
 
-## `wp-desktop.wallpaper.visibility` payload shape
-
-The payload is `{ id, state: 'hidden' | 'visible' }` per the recipe example in WP Desktop Mode's source — not documented in the public API reference. The `onVis` handler in `src/wallpaper/index.js` silently no-ops on anything else, so if visibility starts behaving weirdly after a WP Desktop update, check whether that payload changed.
-
-## Pixi v8 `ticker.deltaTime` after backgrounded tabs
-
-When a tab is backgrounded and restored, `ticker.deltaTime` can be arbitrarily large — easily 100+ on the first post-resume frame. Unclamped, scenes fast-forward through minutes of motion in one step, blowing through `requestAnimationFrame` integration and occasionally crashing particle-heavy scenes with NaN positions.
-
-The shared mount runner in `src/wallpaper/index.js` clamps `env.dt` to 2.5 before handing it to scene `tick` callbacks. **Scenes should use `env.dt`, not read `ticker.deltaTime` directly.**
-
-## Pixi v8 constructor-options trap
-
-`new PIXI.Application({ ... })` with v7-style options silently no-ops on v8 — `app.canvas` ends up undefined and nothing paints. The v8 way is:
-
-```javascript
-const app = new PIXI.Application();
-await app.init( { /* options here */ } );
-```
-
-Every ODD scene file is already written this way; copy an existing scene as a template.
-
-## `Plugin URI` must point at the canonical repo
-
-`Plugin URI:` in `odd/odd.php` and the repo URL in every docs file should point at `RegionallyFamous/odd`. GitHub keeps a permanent redirect from the old `RegionallyFamous/b-roll` so historical Playground links keep working — but new content should use the canonical URL directly.
-
-## `@priority 20` on the dock + desktop-icon filters
-
-`wp_desktop_dock_item` + `wp_desktop_icons` run at priority 20 so any other plugin hooking the same filter at the default priority 10 goes first, and ODD's icon set applies as the last word. Don't lower the priority without a reason — you'll let third-party plugins overwrite ODD's rendered dock.
-
-## Activation-time migration must stay idempotent
-
-`includes/migrate.php` runs on every plugin activation (including after auto-updates). It copies `b_roll_*` user_meta keys into `odd_*` non-destructively — the destination check uses `get_user_meta` and only writes if the target is empty. Do not introduce a condition that could overwrite a user's existing `odd_*` pref on re-run.
+Local Docker may recreate MySQL while `.e2e/wp/wp-config.php` survives. The runner must check `wp core is-installed`, not merely the existence of WordPress files.
