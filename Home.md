@@ -23,7 +23,7 @@ The dev launcher installs OpenStation 1.1.0 and the latest ODD `main` commit. Us
 
 ## Current baseline
 
-- ODD plugin: **1.1.4** on `main`
+- ODD plugin: **1.1.5** on `main` and WordPress.org
 - ODD Notes catalog app: **1.3.0**
 - WordPress: **6.8+**
 - PHP: **8.1+**
